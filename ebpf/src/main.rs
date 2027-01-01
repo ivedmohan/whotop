@@ -72,10 +72,11 @@ fn count(ctx: &SkBuffContext, ingress: bool) -> Result<(), i64> {
         6 => skb.load::<u8>(6)? as u16,
         _ => return Ok(()),
     };
-    // local_port is host order; remote_port is the socket's big-endian dport
-    // in the low 16 bits (documented __sk_buff quirk).
+    // local_port is host order. remote_port is the socket's big-endian dport,
+    // which the kernel shifts into the high 16 bits on little-endian hosts, so
+    // a 32-bit byte swap yields the port (the usual `bpf_ntohl` idiom).
     key.lport = skb.local_port() as u16;
-    key.rport = u16::from_be((skb.remote_port() & 0xffff) as u16);
+    key.rport = u32::from_be(skb.remote_port()) as u16;
 
     let len = skb.len() as u64;
     match TRAFFIC.get_ptr_mut(&key) {
