@@ -21,5 +21,7 @@ tap = "ivedmohan/homebrew-tap"
 publish-jobs = ["homebrew"]
 # Extra steps for the build job: nightly + bpf-linker on Linux runners (eBPF program)
 github-build-setup = "../build-setup.yml"
+# Build only the shipped package with -p (the workspace also holds the no_std eBPF crate)
+precise-builds = true
 # Whether to install an updater program
 install-updater = false
