@@ -16,6 +16,11 @@ pub use macos::collect;
 #[cfg(target_os = "linux")]
 pub use linux::collect;
 
+#[cfg(target_os = "linux")]
+pub fn bpf_dump(wait: std::time::Duration) -> anyhow::Result<String> {
+    linux_bpf::dump(wait)
+}
+
 /// Why per-connection byte counters are missing, if they are (Linux without root).
 #[cfg(target_os = "linux")]
 pub fn traffic_note() -> Option<String> {

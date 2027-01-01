@@ -30,6 +30,11 @@ fn main() -> Result<()> {
             }
             "--no-hints" => hints = false,
             "--once" => once = true,
+            #[cfg(target_os = "linux")]
+            "--bpf-dump" => {
+                println!("{}", collect::net::bpf_dump(Duration::from_secs(2))?);
+                return Ok(());
+            }
             "-h" | "--help" => {
                 print!("{USAGE}");
                 return Ok(());

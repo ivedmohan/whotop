@@ -142,3 +142,28 @@ pub fn fold(ip: Option<IpAddr>) -> Option<IpAddr> {
         other => other,
     }
 }
+
+/// Debug aid (`whotop --bpf-dump`): load, wait, print the raw map entries.
+pub fn dump(wait: std::time::Duration) -> Result<String> {
+    let t = load()?;
+    std::thread::sleep(wait);
+    let mut lines = Vec::new();
+    let mut n = 0;
+    for entry in t.map.iter() {
+        let (k, per_cpu) = entry?;
+        n += 1;
+        let (mut i, mut o) = (0u64, 0u64);
+        for c in per_cpu.iter() {
+            i += c.bytes_in;
+            o += c.bytes_out;
+        }
+        if lines.len() < 40 {
+            lines.push(format!(
+                "family={} proto={} lport={} rport={} laddr={:?} raddr={:?} in={} out={} join={:?}",
+                k.family, k.proto, k.lport, k.rport, &k.laddr[..4], &k.raddr[..4], i, o, join_key(&k)
+            ));
+        }
+    }
+    lines.push(format!("{n} entries"));
+    Ok(lines.join("\n"))
+}

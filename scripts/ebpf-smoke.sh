@@ -26,6 +26,14 @@ echo "== whotop --once"
 echo "$OUT" | head -1
 echo "$OUT" | grep -E "^(process|curl|python)" | head -6
 echo "$OUT" | tail -1
+if ! echo "$OUT" | grep -E "^curl " | grep -qE " [0-9][0-9.]*[kMGTB]/s"; then
+  echo "== raw map (--bpf-dump, 2 s of fresh loopback traffic)"
+  python3 -m http.server "$PORT" --bind 127.0.0.1 --directory /tmp >/dev/null 2>&1 & SRV2=$!
+  dd if=/dev/zero of=/tmp/blob2 bs=1M count=50 status=none; sleep 1
+  curl -sS -o /dev/null --limit-rate 4M "http://127.0.0.1:$PORT/blob2" & CURL2=$!
+  "$BIN" --bpf-dump
+  kill "$CURL2" "$SRV2" 2>/dev/null; rm -f /tmp/blob2
+fi
 ROW=$(echo "$OUT" | grep -E "^curl " | head -1)
 [ -n "$ROW" ] || { echo "FAIL: no curl row"; exit 1; }
 echo "$ROW" | grep -qE " [0-9][0-9.]*[kMGTB]/s" || { echo "FAIL: curl row has no live rate"; exit 1; }
