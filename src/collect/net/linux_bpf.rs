@@ -53,7 +53,13 @@ fn load() -> Result<Traffic> {
             .ok_or_else(|| anyhow!("program {name} missing from the object"))?
             .try_into()?;
         prog.load().with_context(|| format!("loading {name}"))?;
-        prog.attach(&cgroup, dir, CgroupAttachMode::AllowMultiple).with_context(|| format!("attaching {name} to {CGROUP_ROOT}"))?;
+        // Kernels >= 5.7 attach through bpf_link, which is always "multi" and
+        // rejects any flag (EINVAL), so ask for none. Older kernels use the
+        // legacy attach, where we must say multi or get EBUSY next to systemd.
+        if let Err(first) = prog.attach(&cgroup, dir, CgroupAttachMode::Single) {
+            prog.attach(&cgroup, dir, CgroupAttachMode::AllowMultiple)
+                .with_context(|| format!("attaching {name} to {CGROUP_ROOT} (first attempt: {first})"))?;
+        }
     }
     let map = PerCpuHashMap::try_from(ebpf.take_map("TRAFFIC").ok_or_else(|| anyhow!("TRAFFIC map missing"))?)?;
     Ok(Traffic { _ebpf: ebpf, map })
