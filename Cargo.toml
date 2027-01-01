@@ -8,8 +8,21 @@ repository = "https://github.com/ivedmohan/whotop"
 homepage = "https://github.com/ivedmohan/whotop"
 documentation = "https://whotop.gitbook.io/whotop-docs/"
 readme = "README.md"
+# The crates.io tarball carries the prebuilt eBPF object (bpf/) instead of the
+# ebpf/ source crate, so `cargo install whotop` needs no nightly or bpf-linker.
+include = ["src/**", "bpf/**", "build.rs", "Cargo.toml", "README.md", "LICENSE*"]
 keywords = ["network", "monitor", "tui", "top", "sockets"]
 categories = ["command-line-utilities", "network-programming"]
+
+[workspace]
+members = ["ebpf"]
+default-members = ["."]
+
+[workspace.dependencies]
+aya = { version = "0.14.0", default-features = false }
+aya-build = { version = "0.2.0", default-features = false }
+aya-ebpf = { version = "0.2.1", default-features = false }
+which = { version = "6.0.0", default-features = false }
 
 [profile.release]
 strip = true
@@ -21,9 +34,26 @@ codegen-units = 1
 inherits = "release"
 lto = "thin"
 
+# The eBPF object needs line tables for BTF; it is built by build.rs, not by this profile.
+[profile.release.package.whotop-ebpf]
+debug = 2
+codegen-units = 1
+strip = false
+
 [dependencies]
 anyhow = "1.0.104"
 crossterm = "0.29.0"
 dns-lookup = "4.0.2"
 ratatui = "0.30.2"
 sysinfo = "0.38.4"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+aya = { workspace = true }
+libc = "0.2"
+
+[build-dependencies]
+anyhow = "1"
+which = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.build-dependencies]
+aya-build = { workspace = true }

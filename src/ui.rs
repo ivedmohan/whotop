@@ -211,6 +211,9 @@ fn draw_conns(f: &mut Frame, app: &mut App, area: Rect) {
     if app.typing || !app.filter.is_empty() {
         title.push_str(&format!("  filter:{}{}", app.filter, if app.typing { "▏" } else { "" }));
     }
+    if let Some(note) = &app.snap.traffic_note {
+        title.push_str(&format!("  ({note})"));
+    }
     let b = block(&title, focused);
     let inner = b.inner(area);
     f.render_widget(b, area);

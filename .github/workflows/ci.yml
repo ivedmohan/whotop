@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - run: rustup default stable
+      - name: bpf-linker
+        run: |
+          curl -fsSL -o /tmp/bl.tar.zst https://github.com/aya-rs/bpf-linker/releases/latest/download/bpf-linker-x86_64-unknown-linux-musl.tar.zst
+          mkdir -p ~/.local/bin /tmp/bl && tar --zstd -xf /tmp/bl.tar.zst -C /tmp/bl
+          install -m755 "$(find /tmp/bl -type f -name bpf-linker | head -1)" ~/.local/bin/bpf-linker
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: build (eBPF from source)
+        run: cargo build --release 2>&1 | tee build.log && ! grep -q "using prebuilt eBPF object" build.log
+      - run: cargo test --release
+      - run: cargo clippy --release
+      - name: unprivileged run falls back cleanly
+        run: ./target/release/whotop --once | head -1 | grep -q "need root"
+      - name: live rates as root (eBPF smoke test)
+        run: sudo sh scripts/ebpf-smoke.sh target/release/whotop
+      - name: prebuilt object path builds too
+        run: WHOTOP_PREBUILT_BPF=1 cargo build --release 2>&1 | grep -q "using prebuilt eBPF object"
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - run: cargo test --release
+      - run: cargo clippy --release

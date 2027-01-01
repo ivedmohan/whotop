@@ -127,6 +127,19 @@ jobs:
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
             echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           fi
+      - name: "eBPF toolchain (nightly + bpf-linker)"
+        if: "runner.os == 'Linux'"
+        run: |
+          set -euo pipefail
+          rustup toolchain install nightly --profile minimal --component rust-src
+          arch=$(uname -m)
+          curl -fsSL -o /tmp/bpf-linker.tar.zst "https://github.com/aya-rs/bpf-linker/releases/latest/download/bpf-linker-${arch}-unknown-linux-musl.tar.zst"
+          mkdir -p "$HOME/.local/bin" /tmp/bpf-linker
+          tar --zstd -xf /tmp/bpf-linker.tar.zst -C /tmp/bpf-linker
+          install -m755 "$(find /tmp/bpf-linker -type f -name bpf-linker | head -1)" "$HOME/.local/bin/bpf-linker"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/bpf-linker" --version
+        shell: "bash"
       - name: Install dist
         run: ${{ matrix.install_dist.run }}
       # Get the dist-manifest

@@ -70,6 +70,8 @@ pub struct Snapshot {
     pub conns: Vec<Conn>,
     pub procs: Vec<Proc>,
     pub net_error: Option<String>,
+    /// Why per-connection byte counters are missing (Linux without root), if they are.
+    pub traffic_note: Option<String>,
     pub sample_ms: u128,
 }
 
@@ -150,6 +152,7 @@ fn run(tx: Sender<Snapshot>, interval: Duration) {
             conns,
             procs,
             net_error,
+            traffic_note: net::traffic_note(),
             sample_ms: started.elapsed().as_millis(),
         };
         first_sample = false;

@@ -1,0 +1,19 @@
+[package]
+name = "whotop-ebpf"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR GPL-2.0-only"
+publish = false
+
+[dependencies]
+aya-ebpf = { workspace = true }
+
+[build-dependencies]
+which = { workspace = true }
+
+[[bin]]
+name = "whotop-ebpf"
+path = "src/main.rs"
+
+[package.metadata.dist]
+dist = false

@@ -13,12 +13,13 @@ addresses, and wonder what any of it means.
 
 ## Status
 
-Early. Works on macOS today. The Linux collector compiles and lists
-connections but has not been tested on real hardware yet.
+Works on macOS and Linux. On Linux, per-connection rates come from a small
+eBPF program and need root (`sudo whotop`); without root you still get the
+connection list, just no bytes.
 
 ## Install
 
-macOS or Linux, one line, no sudo:
+macOS or Linux, one line:
 
 ```sh
 curl -fsSL https://github.com/ivedmohan/whotop/releases/latest/download/whotop-installer.sh | sh
@@ -37,7 +38,8 @@ cargo install whotop                 # from crates.io, needs Rust
 Or grab a binary from the [releases page](https://github.com/ivedmohan/whotop/releases)
 (Apple Silicon, Intel Mac, Linux x86_64, Linux arm64).
 
-Options: `--interval <seconds>` (default 1), `--no-hints`.
+Options: `--interval <seconds>` (default 1), `--no-hints`, `--once` (no TUI:
+sample twice, print the table, exit; handy over SSH and in scripts).
 
 ## Docs
 
@@ -65,8 +67,17 @@ troubleshooting. The source is in [`docs/`](docs/README.md).
   byte counters to any user through the same mechanism Activity Monitor uses,
   so there is no sudo. Rates are the difference between two samples.
 - **Linux**: `/proc/net/{tcp,udp}{,6}` joined to `/proc/<pid>/fd` for the
-  owning process. No privileges needed. Byte counters are not available this
-  way; that needs packet capture and is not implemented yet.
+  owning process, which needs no privileges. Bytes come from two eBPF
+  `cgroup_skb` programs (`ebpf/`) attached to the root cgroup, so every
+  packet in or out of any process is counted per socket into a per-CPU LRU
+  map; whotop reads the map each tick and joins it to the `/proc` rows by
+  protocol and 4-tuple. Attaching needs `CAP_BPF` and `CAP_NET_ADMIN`, hence
+  `sudo`. The program only reads stable `__sk_buff` fields, so there are no
+  kernel headers or per-kernel builds; anything from 4.10 with cgroup v2
+  works. Counts are IP-layer bytes (headers included), close to what
+  `nettop` reports on macOS. Loopback traffic is seen on both sides.
+  Building it needs nightly Rust and `bpf-linker`; `cargo install` and
+  machines without them use the committed `bpf/whotop-ebpf.o` instead.
 - CPU, memory and the process table come from `sysinfo`. The UI is `ratatui`.
 - "Who" is a small hand-curated table of well-known IP ranges (Apple, Google,
   Cloudflare, GitHub, AWS, Meta, Microsoft, Fastly, Akamai and a few more),

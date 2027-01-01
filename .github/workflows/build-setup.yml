@@ -1,0 +1,16 @@
+# Injected into cargo-dist's build job (dist-workspace.toml: github-build-setup).
+# Linux artifacts compile the eBPF program from ebpf/, which needs nightly
+# (rust-src) and bpf-linker. macOS runners skip this.
+- name: eBPF toolchain (nightly + bpf-linker)
+  if: runner.os == 'Linux'
+  shell: bash
+  run: |
+    set -euo pipefail
+    rustup toolchain install nightly --profile minimal --component rust-src
+    arch=$(uname -m)
+    curl -fsSL -o /tmp/bpf-linker.tar.zst "https://github.com/aya-rs/bpf-linker/releases/latest/download/bpf-linker-${arch}-unknown-linux-musl.tar.zst"
+    mkdir -p "$HOME/.local/bin" /tmp/bpf-linker
+    tar --zstd -xf /tmp/bpf-linker.tar.zst -C /tmp/bpf-linker
+    install -m755 "$(find /tmp/bpf-linker -type f -name bpf-linker | head -1)" "$HOME/.local/bin/bpf-linker"
+    echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+    "$HOME/.local/bin/bpf-linker" --version

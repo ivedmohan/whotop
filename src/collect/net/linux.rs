@@ -1,6 +1,7 @@
 //! Linux: read /proc/net/{tcp,tcp6,udp,udp6} and map socket inodes to pids
-//! through /proc/<pid>/fd. No privileges needed. Byte counters are not
-//! available this way (that needs packet capture), so has_bytes is false.
+//! through /proc/<pid>/fd. No privileges needed. Byte counters come from the
+//! eBPF program in `linux_bpf` when it could be loaded (root); otherwise
+//! has_bytes is false and the UI says why.
 
 use super::{Proto, RawConn};
 use anyhow::Result;
@@ -46,6 +47,16 @@ pub fn collect() -> Result<Vec<RawConn>> {
                 bytes_out: 0,
                 has_bytes: false,
             });
+        }
+    }
+    if let Some(counts) = super::linux_bpf::counters() {
+        for c in &mut out {
+            let key = (c.proto, super::linux_bpf::fold(c.local_ip), c.local_port, super::linux_bpf::fold(c.remote_ip), c.remote_port);
+            if let Some((i, o)) = counts.get(&key) {
+                c.bytes_in = *i;
+                c.bytes_out = *o;
+            }
+            c.has_bytes = true;
         }
     }
     Ok(out)

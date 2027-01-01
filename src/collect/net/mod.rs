@@ -6,11 +6,25 @@ use std::net::IpAddr;
 mod macos;
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+mod bpf_types;
+#[cfg(target_os = "linux")]
+mod linux_bpf;
 
 #[cfg(target_os = "macos")]
 pub use macos::collect;
 #[cfg(target_os = "linux")]
 pub use linux::collect;
+
+/// Why per-connection byte counters are missing, if they are (Linux without root).
+#[cfg(target_os = "linux")]
+pub fn traffic_note() -> Option<String> {
+    linux_bpf::note()
+}
+#[cfg(not(target_os = "linux"))]
+pub fn traffic_note() -> Option<String> {
+    None
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Proto {
