@@ -15,6 +15,7 @@ Usage: whotop [--interval <seconds>] [--no-hints] [--once]
   --interval <s>   sampling interval, default 1
   --no-hints       start with beginner hints off (toggle with b)
   --once           no TUI: sample twice, print the connections table, exit
+  --bpf-dump       Linux, root: print the raw eBPF map after 2 s (debugging)
   -h, --help       this text
 ";
 
