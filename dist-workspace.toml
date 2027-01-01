@@ -20,6 +20,6 @@ tap = "ivedmohan/homebrew-tap"
 # Publish jobs to run in CI
 publish-jobs = ["homebrew"]
 # Extra steps for the build job: nightly + bpf-linker on Linux runners (eBPF program)
-github-build-setup = "build-setup.yml"
+github-build-setup = "../build-setup.yml"
 # Whether to install an updater program
 install-updater = false
